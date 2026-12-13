@@ -1,0 +1,27 @@
+name: greffe-approval
+
+# pull_request_target runs this file, and checks out, the default branch: a PR cannot edit the
+# check it is judged by. A public repository blocks the trigger until an Actions event policy
+# allows this file.
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  approval:
+    name: greffe-approval
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify the approval of this head
+        env:
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: bash .greffe/verify.sh "$REPO" "$PR" "$HEAD_SHA" HEAD origin/greffe-audit
