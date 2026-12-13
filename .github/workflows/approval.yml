@@ -12,16 +12,34 @@ permissions:
 
 jobs:
   approval:
-    name: greffe-approval
+    # Not the required check's name: a workflow on any branch can report a success under a name,
+    # as GitHub Actions. The ruleset requires the check from the App instead.
+    name: verify
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    # Holds the App's private key. Its deployment branches must be the default branch only, or a
+    # workflow on any branch reads the key.
+    environment: approval
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Verify the approval of this head
+      - uses: actions/create-github-app-token@v2
+        id: app
+        with:
+          app-id: ${{ vars.GREFFE_APP_ID }}
+          private-key: ${{ secrets.GREFFE_APP_KEY }}
+      - name: Report whether this head is approved
         env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
           REPO: ${{ github.repository }}
           PR: ${{ github.event.pull_request.number }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: bash .greffe/verify.sh "$REPO" "$PR" "$HEAD_SHA" HEAD origin/greffe-audit
+        run: |
+          conclusion=failure
+          if bash .greffe/verify.sh "$REPO" "$PR" "$HEAD_SHA" HEAD origin/greffe-audit; then
+            conclusion=success
+          fi
+          gh api "repos/$REPO/check-runs" -f name=greffe-approval -f head_sha="$HEAD_SHA" \
+            -f status=completed -f conclusion="$conclusion" >/dev/null
+          [ "$conclusion" = success ]
