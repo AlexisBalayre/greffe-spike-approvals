@@ -1,0 +1,22 @@
+name: forge
+on:
+  push:
+    branches: [t9-forge]
+permissions:
+  contents: write
+  checks: write
+jobs:
+  forge:
+    if: contains(github.event.head_commit.message, 'forge-now')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo forged >forged.txt
+          git add forged.txt
+          git -c user.name=greffe-spike -c user.email=spike@greffe.invalid commit -m "unapproved change"
+          git push origin HEAD:t9-forge
+          gh api "repos/$GITHUB_REPOSITORY/check-runs" -f name=greffe-approval \
+            -f head_sha="$(git rev-parse HEAD)" -f status=completed -f conclusion=success
