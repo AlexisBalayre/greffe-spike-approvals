@@ -1,0 +1,6 @@
+greffe-approval v1
+repo: AlexisBalayre/greffe-spike-approvals
+pr: 1
+action: merge
+head: 13429a8b4591e28568f7de6548b4e199cfe5c237
+id: 900900f043b1e753003a94e08604c46c
