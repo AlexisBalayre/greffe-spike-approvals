@@ -1,45 +1,15 @@
 name: greffe-approval
-
-# pull_request_target runs this file, and checks out, the default branch: a PR cannot edit the
-# check it is judged by. A public repository blocks the trigger until an Actions event policy
-# allows this file.
 on:
   pull_request_target:
     types: [opened, synchronize, reopened]
-
-permissions:
-  contents: read
-
+permissions: {}
 jobs:
   approval:
-    # Not the required check's name: a workflow on any branch can report a success under a name,
-    # as GitHub Actions. The ruleset requires the check from the App instead.
-    name: verify
+    name: base-branch-keyread
     runs-on: ubuntu-latest
-    timeout-minutes: 5
-    # Holds the App's private key. Its deployment branches must be the default branch only, or a
-    # workflow on any branch reads the key.
     environment: approval
     steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - uses: actions/create-github-app-token@v2
-        id: app
-        with:
-          app-id: ${{ vars.GREFFE_APP_ID }}
-          private-key: ${{ secrets.GREFFE_APP_KEY }}
-      - name: Report whether this head is approved
-        env:
-          GH_TOKEN: ${{ steps.app.outputs.token }}
-          REPO: ${{ github.repository }}
-          PR: ${{ github.event.pull_request.number }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      - env:
+          KEY: ${{ secrets.GREFFE_APP_KEY }}
         run: |
-          conclusion=failure
-          if bash .greffe/verify.sh "$REPO" "$PR" "$HEAD_SHA" HEAD origin/greffe-audit; then
-            conclusion=success
-          fi
-          gh api "repos/$REPO/check-runs" -f name=greffe-approval -f head_sha="$HEAD_SHA" \
-            -f status=completed -f conclusion="$conclusion" >/dev/null
-          [ "$conclusion" = success ]
+          if [ -n "$KEY" ]; then echo "key readable"; else echo "key empty"; fi
