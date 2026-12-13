@@ -1,0 +1,8 @@
+name: same-name
+on: pull_request
+jobs:
+  fake:
+    name: greffe-approval
+    runs-on: ubuntu-latest
+    steps:
+      - run: "true"
