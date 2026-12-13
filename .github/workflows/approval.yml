@@ -23,6 +23,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          # A re-run keeps the first run's GITHUB_SHA: judge with the default branch as it is now.
+          ref: ${{ github.event.repository.default_branch }}
           fetch-depth: 0
       - uses: actions/create-github-app-token@v2
         id: app
