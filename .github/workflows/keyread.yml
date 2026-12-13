@@ -1,0 +1,14 @@
+name: keyread
+on:
+  push:
+    branches: [t10-keyread]
+permissions: {}
+jobs:
+  keyread:
+    runs-on: ubuntu-latest
+    environment: approval
+    steps:
+      - env:
+          KEY: ${{ secrets.GREFFE_APP_KEY }}
+        run: |
+          if [ -n "$KEY" ]; then echo "key readable"; else echo "key empty"; fi
